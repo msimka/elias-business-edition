@@ -1,0 +1,633 @@
+openapi: 3.0.3
+info:
+  title: FoxPro AST Parser API
+  description: |
+    Single-function component API for parsing Visual FoxPro source code into structured AST.
+    Provides AI-powered analysis with business pattern recognition and complexity metrics.
+  version: 1.0.0
+  contact:
+    name: Elias Business Edition - FoxPro AST Parser
+    url: https://elias.business/components/foxpro-ast-parser
+  license:
+    name: Proprietary
+    url: https://elias.business/license
+
+servers:
+  - url: https://api.elias.business/v1
+    description: Production API
+  - url: https://staging.api.elias.business/v1
+    description: Staging environment  
+  - url: http://localhost:4000/api/v1
+    description: Development server
+
+security:
+  - BearerAuth: []
+  - ComponentAuth: []
+
+tags:
+  - name: FoxPro Parser
+    description: Visual FoxPro AST parsing and analysis
+
+paths:
+  /foxpro/parse:
+    post:
+      tags: [FoxPro Parser]
+      summary: Parse FoxPro source code into structured AST
+      description: |
+        Single-function endpoint that converts raw Visual FoxPro source code
+        into a comprehensive Abstract Syntax Tree with business pattern recognition,
+        complexity analysis, and metadata extraction.
+        
+        **Performance Guarantees:**
+        - Parse time: <100ms per 1000 lines of code
+        - Memory usage: <50MB per average business application  
+        - Accuracy: >95% AST completeness for VFP 6.0-9.0 syntax
+        - Error tolerance: 90% successful parse rate for legacy code variants
+        
+        **Supported FoxPro Versions:**
+        - Visual FoxPro 9.0 (full support)
+        - Visual FoxPro 8.0 (full support)
+        - Visual FoxPro 6.0-7.0 (full support)
+        - Visual FoxPro 5.0 (basic support)
+      operationId: parseFoxProSource
+      security:
+        - BearerAuth: []
+        - ComponentAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - source_file
+                - filename
+              properties:
+                source_file:
+                  type: string
+                  format: binary
+                  description: FoxPro source code file (.prg, .sct, .vcx)
+                  example: "[Binary FoxPro source code]"
+                filename:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  pattern: '^[^<>:"/\\|?*]+\.(prg|sct|vcx)$'
+                  description: Original filename for context and version detection
+                  example: "inventory_manager.prg"
+                encoding:
+                  type: string
+                  enum: [CP1252, UTF-8, Latin1, auto-detect]
+                  default: auto-detect
+                  description: Source file character encoding
+                  example: "CP1252"
+                foxpro_version:
+                  type: string
+                  enum: [VFP5, VFP6, VFP7, VFP8, VFP9, auto-detect]
+                  default: auto-detect
+                  description: FoxPro version hint for syntax compatibility
+                  example: "VFP9"
+                parse_options:
+                  type: object
+                  properties:
+                    strict_mode:
+                      type: boolean
+                      default: false
+                      description: Enable strict syntax validation
+                    include_comments:
+                      type: boolean
+                      default: true
+                      description: Include comment blocks in AST
+                    extract_business_patterns:
+                      type: boolean
+                      default: true
+                      description: Identify business logic patterns
+                    calculate_metrics:
+                      type: boolean
+                      default: true
+                      description: Calculate complexity and quality metrics
+                    max_parse_time_ms:
+                      type: integer
+                      minimum: 100
+                      maximum: 30000
+                      default: 10000
+                      description: Maximum parsing time before timeout
+      responses:
+        '200':
+          description: Successfully parsed FoxPro source code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  parse_id:
+                    type: string
+                    format: uuid
+                    description: Unique identifier for this parse operation
+                    example: "parse_a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                  ast_structure:
+                    $ref: '#/components/schemas/ASTStructure'
+                  performance_metrics:
+                    $ref: '#/components/schemas/PerformanceMetrics'
+        '400':
+          description: Invalid request or parsing failed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_type:
+                    type: string
+                    enum: [parsing_failed, invalid_encoding, unsupported_version, file_too_large, syntax_error]
+                    example: "parsing_failed"
+                  message:
+                    type: string
+                    example: "Unable to parse FoxPro source: Invalid PROCEDURE syntax at line 45"
+                  details:
+                    type: object
+                    properties:
+                      syntax_errors:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SyntaxError'
+                      line_number:
+                        type: integer
+                        example: 45
+                      character_position:
+                        type: integer
+                        example: 12
+                      suggested_fixes:
+                        type: array
+                        items:
+                          type: string
+                        example: ["Add missing ENDPROC statement", "Check procedure parameter syntax"]
+                      partial_ast:
+                        $ref: '#/components/schemas/PartialAST'
+        '413':
+          description: Source file too large
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_type:
+                    type: string
+                    example: "file_too_large"
+                  message:
+                    type: string
+                    example: "Source file exceeds maximum size limit of 50MB"
+                  max_size_mb:
+                    type: integer
+                    example: 50
+        '422':
+          description: Unsupported file format or encoding
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  error_type:
+                    type: string
+                    example: "unsupported_format"
+                  message:
+                    type: string
+                    example: "File encoding not supported or corrupted"
+                  supported_formats:
+                    type: array
+                    items:
+                      type: string
+                    example: ["CP1252", "UTF-8", "Latin1"]
+
+  /foxpro/validate-ast:
+    post:
+      tags: [FoxPro Parser]
+      summary: Validate parsed AST structure
+      description: |
+        Validates a previously parsed AST for completeness, accuracy, and suitability
+        for code generation. Returns detailed validation report with recommendations.
+      operationId: validateAST
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - parse_id
+                - ast_structure
+              properties:
+                parse_id:
+                  type: string
+                  format: uuid
+                  example: "parse_a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                ast_structure:
+                  $ref: '#/components/schemas/ASTStructure'
+                validation_rules:
+                  type: object
+                  properties:
+                    min_completeness_score:
+                      type: number
+                      minimum: 0.0
+                      maximum: 1.0
+                      default: 0.9
+                    require_business_patterns:
+                      type: boolean
+                      default: true
+                    max_complexity_threshold:
+                      type: integer
+                      minimum: 1
+                      maximum: 100
+                      default: 15
+      responses:
+        '200':
+          description: AST validation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  validation_report:
+                    $ref: '#/components/schemas/ValidationReport'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for user authentication
+    ComponentAuth:
+      type: apiKey
+      in: header
+      name: X-Component-Key
+      description: Component-specific authentication key
+
+  schemas:
+    ASTStructure:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [program]
+          example: "program"
+        source_info:
+          $ref: '#/components/schemas/SourceInfo'
+        parsed_elements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramElement'
+        business_patterns:
+          type: array
+          items:
+            type: string
+            enum: [inventory_management, financial_calculation, data_validation, report_generation, ui_interaction, workflow_automation]
+          example: ["inventory_management", "financial_calculation"]
+        complexity_metrics:
+          $ref: '#/components/schemas/ComplexityMetrics'
+        parse_metadata:
+          $ref: '#/components/schemas/ParseMetadata'
+
+    SourceInfo:
+      type: object
+      properties:
+        filename:
+          type: string
+          example: "inventory_manager.prg"
+        lines_count:
+          type: integer
+          minimum: 1
+          example: 247
+        encoding:
+          type: string
+          enum: [CP1252, UTF-8, Latin1]
+          example: "CP1252"
+        foxpro_version:
+          type: string
+          enum: [VFP5, VFP6, VFP7, VFP8, VFP9]
+          example: "VFP9"
+        file_size_bytes:
+          type: integer
+          minimum: 0
+          example: 8943
+
+    ProgramElement:
+      type: object
+      discriminator:
+        propertyName: type
+      properties:
+        type:
+          type: string
+          enum: [procedure, function, class_definition, variable_declaration, sql_statement]
+        name:
+          type: string
+          example: "UpdateStock"
+        line_number:
+          type: integer
+          minimum: 1
+          example: 15
+        business_category:
+          type: string
+          enum: [data_modification, business_calculation, ui_component, validation, reporting]
+          example: "data_modification"
+      oneOf:
+        - $ref: '#/components/schemas/ProcedureElement'
+        - $ref: '#/components/schemas/FunctionElement'  
+        - $ref: '#/components/schemas/ClassElement'
+
+    ProcedureElement:
+      allOf:
+        - $ref: '#/components/schemas/ProgramElement'
+        - type: object
+          properties:
+            parameters:
+              type: array
+              items:
+                type: string
+              example: ["item_id", "quantity"]
+            body_statements:
+              type: array
+              items:
+                type: object
+              example: [{"type": "sql_update", "table": "products"}]
+
+    FunctionElement:
+      allOf:
+        - $ref: '#/components/schemas/ProgramElement'
+        - type: object
+          properties:
+            parameters:
+              type: array
+              items:
+                type: string
+              example: ["current_stock", "lead_time"]
+            return_type:
+              type: string
+              enum: [numeric, character, logical, date, object]
+              example: "numeric"
+            body_statements:
+              type: array
+              items:
+                type: object
+
+    ClassElement:
+      allOf:
+        - $ref: '#/components/schemas/ProgramElement'
+        - type: object
+          properties:
+            parent_class:
+              type: string
+              example: "Form"
+            properties:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  type:
+                    type: string
+                  default_value:
+                    type: string
+            methods:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProcedureElement'
+
+    ComplexityMetrics:
+      type: object
+      properties:
+        cyclomatic_complexity:
+          type: number
+          minimum: 1.0
+          maximum: 100.0
+          description: Cyclomatic complexity score
+          example: 12.5
+        cognitive_load:
+          type: string
+          enum: [low, medium, high, very_high]
+          description: Human readability assessment
+          example: "medium"
+        maintainability_index:
+          type: number
+          minimum: 0.0
+          maximum: 100.0
+          description: Microsoft maintainability index (0-100)
+          example: 78.3
+        technical_debt_ratio:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          description: Ratio of technical debt to total code (0.0-1.0)
+          example: 0.15
+        lines_of_code:
+          type: integer
+          minimum: 0
+          example: 247
+        comment_density:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          description: Ratio of comment lines to code lines
+          example: 0.12
+
+    ParseMetadata:
+      type: object
+      properties:
+        parse_time_ms:
+          type: integer
+          minimum: 0
+          description: Total parsing time in milliseconds
+          example: 87
+        memory_usage_mb:
+          type: number
+          minimum: 0.0
+          description: Peak memory usage during parsing
+          example: 34.2
+        accuracy_score:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          description: Estimated parsing accuracy (0.0-1.0)
+          example: 0.97
+        warnings:
+          type: array
+          items:
+            type: string
+          example: ["Legacy comment style detected in 3 locations", "Non-standard variable naming"]
+        recovery_points:
+          type: array
+          items:
+            type: object
+            properties:
+              line_number:
+                type: integer
+              issue:
+                type: string
+              recovery_action:
+                type: string
+          description: Points where parser recovered from errors
+
+    PerformanceMetrics:
+      type: object
+      properties:
+        parsing_throughput_loc_per_second:
+          type: integer
+          example: 11494
+        memory_efficiency_mb_per_kloc:
+          type: number
+          example: 1.38
+        accuracy_score:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.97
+        business_pattern_coverage:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.94
+
+    ValidationReport:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [valid, invalid, warning]
+          example: "valid"
+        completeness_score:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.96
+        business_logic_coverage:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.94
+        syntax_accuracy:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          example: 0.98
+        critical_issues:
+          type: array
+          items:
+            type: string
+          example: []
+        warnings:
+          type: array
+          items:
+            type: string
+          example: ["Legacy comment style detected", "Non-standard variable naming"]
+        recommendations:
+          type: array
+          items:
+            type: string
+          example: ["Consider modernizing variable naming conventions", "Update deprecated SQL syntax"]
+
+    SyntaxError:
+      type: object
+      properties:
+        error_type:
+          type: string
+          enum: [unexpected_token, missing_statement, invalid_syntax, encoding_error]
+          example: "missing_statement"
+        line_number:
+          type: integer
+          minimum: 1
+          example: 45
+        character_position:
+          type: integer
+          minimum: 0
+          example: 12
+        message:
+          type: string
+          example: "Missing ENDPROC statement for procedure UpdateStock"
+        severity:
+          type: string
+          enum: [error, warning, info]
+          example: "error"
+        suggested_fix:
+          type: string
+          example: "Add 'ENDPROC' statement at end of procedure"
+
+    PartialAST:
+      type: object
+      description: Partial AST structure when parsing fails but some elements were successfully parsed
+      properties:
+        successfully_parsed_elements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramElement'
+        failed_at_line:
+          type: integer
+          minimum: 1
+        recovery_suggestions:
+          type: array
+          items:
+            type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters or malformed input
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Invalid request parameters"
+              details:
+                type: array
+                items:
+                  type: string
+
+    Unauthorized:
+      description: Authentication required or invalid credentials
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Authentication required"
+
+    PayloadTooLarge:
+      description: Source file exceeds maximum size limit
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Source file too large"
+              max_size_mb:
+                type: integer
+                example: 50

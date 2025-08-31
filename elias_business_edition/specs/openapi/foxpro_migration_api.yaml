@@ -1,0 +1,812 @@
+openapi: 3.0.3
+info:
+  title: Elias Business Edition - FoxPro Migration API
+  description: |
+    Tank-hardened API-first FoxPro migration service integrated with Elias OS.
+    Provides AI-powered migration from legacy FoxPro applications to StructCoder-native
+    Elias Business Edition applications.
+  version: 1.0.0
+  contact:
+    name: Elias Business Edition
+    url: https://elias.business
+  license:
+    name: Proprietary
+    url: https://elias.business/license
+
+servers:
+  - url: https://api.elias.business/v1
+    description: Production API
+  - url: https://staging.api.elias.business/v1
+    description: Staging environment
+  - url: http://localhost:4000/api/v1
+    description: Development server
+
+security:
+  - BearerAuth: []
+  - TenantAuth: []
+
+tags:
+  - name: Assessment
+    description: FoxPro application analysis and migration estimation
+  - name: Migration
+    description: Complete FoxPro-to-StructCoder migration pipeline
+  - name: Validation
+    description: Quality assurance and testing services
+  - name: Deployment
+    description: Application deployment and management
+  - name: Analytics
+    description: Business intelligence and migration insights
+
+paths:
+  /assessment/analyze:
+    post:
+      tags: [Assessment]
+      summary: Analyze FoxPro application for migration assessment
+      description: |
+        Upload FoxPro application files for comprehensive analysis including:
+        - Code complexity assessment
+        - Database schema analysis
+        - Business rule extraction
+        - Migration effort estimation
+        - Risk factor identification
+      operationId: analyzeFoxProApplication
+      security:
+        - BearerAuth: []
+        - TenantAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - project_name
+                - foxpro_files
+                - target_platform
+              properties:
+                project_name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                  example: "Legacy Inventory System"
+                foxpro_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 1000
+                target_platform:
+                  $ref: '#/components/schemas/TargetPlatform'
+                business_context:
+                  $ref: '#/components/schemas/BusinessContext'
+                preferences:
+                  $ref: '#/components/schemas/MigrationPreferences'
+      responses:
+        '202':
+          description: Analysis initiated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  assessment_id:
+                    type: string
+                    format: uuid
+                    example: "assess_550e8400-e29b-41d4-a716-446655440000"
+                  status:
+                    type: string
+                    enum: [initiated, parsing, analyzing, completed, failed]
+                    example: "initiated"
+                  estimated_completion:
+                    type: string
+                    format: date-time
+                    example: "2025-02-01T10:30:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+
+  /assessment/{assessment_id}/report:
+    get:
+      tags: [Assessment]
+      summary: Retrieve detailed assessment report
+      description: Get comprehensive analysis results including complexity metrics, recommendations, and migration roadmap
+      operationId: getAssessmentReport
+      parameters:
+        - $ref: '#/components/parameters/AssessmentId'
+      responses:
+        '200':
+          description: Assessment report retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentReport'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /migration/initiate:
+    post:
+      tags: [Migration]
+      summary: Initiate FoxPro migration process
+      description: |
+        Start the complete migration pipeline from FoxPro to StructCoder application.
+        Requires a completed assessment and approved migration plan.
+      operationId: initiateMigration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - assessment_id
+                - migration_config
+              properties:
+                assessment_id:
+                  type: string
+                  format: uuid
+                  example: "assess_550e8400-e29b-41d4-a716-446655440000"
+                migration_config:
+                  $ref: '#/components/schemas/MigrationConfiguration'
+                deployment_preferences:
+                  $ref: '#/components/schemas/DeploymentPreferences'
+      responses:
+        '202':
+          description: Migration initiated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  migration_id:
+                    type: string
+                    format: uuid
+                    example: "migrate_660e8400-e29b-41d4-a716-446655440000"
+                  status:
+                    type: string
+                    enum: [initiated, parsing, transforming, generating, validating, completed, failed]
+                    example: "initiated"
+                  checkpoints:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Checkpoint'
+                  estimated_completion:
+                    type: string
+                    format: date-time
+                    example: "2025-02-01T14:30:00Z"
+
+  /migration/{migration_id}/status:
+    get:
+      tags: [Migration]
+      summary: Get real-time migration progress
+      description: Retrieve detailed progress information with metrics and current stage
+      operationId: getMigrationStatus
+      parameters:
+        - $ref: '#/components/parameters/MigrationId'
+      responses:
+        '200':
+          description: Migration status retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationStatus'
+
+  /migration/{migration_id}/checkpoint:
+    post:
+      tags: [Migration]
+      summary: Create migration checkpoint
+      description: Create a recovery point for potential rollback
+      operationId: createMigrationCheckpoint
+      parameters:
+        - $ref: '#/components/parameters/MigrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Pre-validation checkpoint"
+                description:
+                  type: string
+                  example: "Checkpoint before final validation phase"
+      responses:
+        '201':
+          description: Checkpoint created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkpoint'
+
+  /migration/{migration_id}/rollback:
+    post:
+      tags: [Migration]
+      summary: Rollback migration to checkpoint
+      description: Rollback migration to a previous checkpoint for recovery
+      operationId: rollbackMigration
+      parameters:
+        - $ref: '#/components/parameters/MigrationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - checkpoint_id
+              properties:
+                checkpoint_id:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  example: "Validation failures require code regeneration"
+      responses:
+        '200':
+          description: Rollback completed successfully
+
+  /validation/{migration_id}/run:
+    post:
+      tags: [Validation]
+      summary: Execute comprehensive validation tests
+      description: |
+        Run complete validation suite including:
+        - Functional equivalence testing
+        - Performance benchmarking
+        - Security vulnerability scanning
+        - Data integrity validation
+      operationId: runValidationSuite
+      parameters:
+        - $ref: '#/components/parameters/MigrationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                test_config:
+                  $ref: '#/components/schemas/ValidationConfiguration'
+                test_data:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TestDataset'
+      responses:
+        '202':
+          description: Validation suite initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResults'
+
+  /deployment/{migration_id}/package:
+    get:
+      tags: [Deployment]
+      summary: Download deployment package
+      description: Get complete StructCoder application package ready for Elias OS deployment
+      operationId: getDeploymentPackage
+      parameters:
+        - $ref: '#/components/parameters/MigrationId'
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [structcoder, docker, kubernetes]
+            default: structcoder
+      responses:
+        '200':
+          description: Deployment package ready
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+            application/x-tar:
+              schema:
+                type: string
+                format: binary
+
+  /analytics/migration-metrics:
+    get:
+      tags: [Analytics]
+      summary: Get migration performance metrics
+      description: Retrieve aggregated metrics for migration performance and success rates
+      operationId: getMigrationMetrics
+      parameters:
+        - name: tenant_id
+          in: query
+          schema:
+            type: string
+          description: Filter metrics by tenant (admin only)
+        - name: date_range
+          in: query
+          schema:
+            type: string
+            enum: [last_7_days, last_30_days, last_90_days, all_time]
+            default: last_30_days
+      responses:
+        '200':
+          description: Metrics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MigrationMetrics'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token for user authentication
+    TenantAuth:
+      type: apiKey
+      in: header
+      name: X-Tenant-ID
+      description: Multi-tenant isolation header
+
+  parameters:
+    AssessmentId:
+      name: assessment_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: "assess_550e8400-e29b-41d4-a716-446655440000"
+    
+    MigrationId:
+      name: migration_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      example: "migrate_660e8400-e29b-41d4-a716-446655440000"
+
+  schemas:
+    TargetPlatform:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          enum: [elias_business, web_stack, enterprise_saas]
+          description: Primary migration target
+        framework:
+          type: string
+          enum: [structcoder, react_node, dotnet_core, salesforce]
+          description: Specific framework preference
+        deployment_model:
+          type: string
+          enum: [cloud, on_premise, hybrid]
+          default: cloud
+
+    BusinessContext:
+      type: object
+      properties:
+        industry:
+          type: string
+          enum: [retail, manufacturing, healthcare, finance, services, other]
+        company_size:
+          type: string
+          enum: [small, medium, large, enterprise]
+        compliance_requirements:
+          type: array
+          items:
+            type: string
+            enum: [sox, hipaa, pci_dss, gdpr, none]
+        integration_needs:
+          type: array
+          items:
+            type: string
+
+    MigrationPreferences:
+      type: object
+      properties:
+        priority:
+          type: string
+          enum: [speed, quality, cost]
+          default: quality
+        testing_level:
+          type: string
+          enum: [basic, standard, comprehensive]
+          default: standard
+        support_level:
+          type: string
+          enum: [self_service, guided, white_glove]
+          default: guided
+
+    AssessmentReport:
+      type: object
+      properties:
+        assessment_id:
+          type: string
+          format: uuid
+        project_name:
+          type: string
+        status:
+          type: string
+          enum: [completed, failed]
+        analysis_results:
+          type: object
+          properties:
+            complexity:
+              type: string
+              enum: [low, medium, high, very_high]
+            files_analyzed:
+              type: integer
+            lines_of_code:
+              type: integer
+            database_tables:
+              type: integer
+            forms_count:
+              type: integer
+            reports_count:
+              type: integer
+        effort_estimation:
+          type: object
+          properties:
+            estimated_hours:
+              type: integer
+            estimated_cost:
+              type: number
+            timeline_weeks:
+              type: integer
+        risk_factors:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+              description:
+                type: string
+              severity:
+                type: string
+                enum: [low, medium, high, critical]
+              mitigation:
+                type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        technical_details:
+          type: object
+          properties:
+            foxpro_version:
+              type: string
+            database_format:
+              type: string
+            custom_controls:
+              type: integer
+            third_party_dependencies:
+              type: array
+              items:
+                type: string
+
+    MigrationConfiguration:
+      type: object
+      required:
+        - target_platform
+      properties:
+        target_platform:
+          $ref: '#/components/schemas/TargetPlatform'
+        migration_options:
+          type: object
+          properties:
+            preserve_ui_layout:
+              type: boolean
+              default: true
+            modernize_interface:
+              type: boolean
+              default: true
+            include_reports:
+              type: boolean
+              default: true
+            migrate_data:
+              type: boolean
+              default: true
+            create_api_endpoints:
+              type: boolean
+              default: true
+        quality_settings:
+          type: object
+          properties:
+            functional_equivalence_threshold:
+              type: number
+              minimum: 0.8
+              maximum: 1.0
+              default: 0.9
+            performance_baseline:
+              type: string
+              enum: [match_original, improve_10_percent, improve_25_percent]
+              default: match_original
+
+    DeploymentPreferences:
+      type: object
+      properties:
+        environment:
+          type: string
+          enum: [development, staging, production]
+          default: development
+        scaling_policy:
+          type: object
+          properties:
+            min_instances:
+              type: integer
+              minimum: 1
+              default: 1
+            max_instances:
+              type: integer
+              minimum: 1
+              default: 10
+            auto_scale:
+              type: boolean
+              default: true
+        backup_policy:
+          type: object
+          properties:
+            frequency:
+              type: string
+              enum: [hourly, daily, weekly]
+              default: daily
+            retention_days:
+              type: integer
+              minimum: 7
+              default: 30
+
+    MigrationStatus:
+      type: object
+      properties:
+        migration_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [initiated, parsing, transforming, generating, validating, completed, failed, paused]
+        current_stage:
+          type: string
+        progress_percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+        stages_completed:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              completed_at:
+                type: string
+                format: date-time
+              duration_seconds:
+                type: integer
+        current_metrics:
+          type: object
+          properties:
+            files_processed:
+              type: integer
+            lines_converted:
+              type: integer
+            components_generated:
+              type: integer
+            tests_passed:
+              type: integer
+            errors_encountered:
+              type: integer
+        estimated_completion:
+          type: string
+          format: date-time
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checkpoint'
+
+    Checkpoint:
+      type: object
+      properties:
+        checkpoint_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        stage:
+          type: string
+        data_snapshot:
+          type: object
+        rollback_available:
+          type: boolean
+
+    ValidationConfiguration:
+      type: object
+      properties:
+        test_types:
+          type: array
+          items:
+            type: string
+            enum: [functional, performance, security, integration]
+        performance_benchmarks:
+          type: object
+          properties:
+            response_time_ms:
+              type: integer
+            throughput_requests_per_second:
+              type: integer
+            memory_usage_mb:
+              type: integer
+        security_scans:
+          type: array
+          items:
+            type: string
+            enum: [static_analysis, dependency_scan, vulnerability_assessment]
+
+    TestDataset:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        data:
+          type: object
+        expected_results:
+          type: object
+
+    ValidationResults:
+      type: object
+      properties:
+        validation_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [running, completed, failed]
+        overall_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        test_results:
+          type: object
+          properties:
+            functional:
+              $ref: '#/components/schemas/TestResult'
+            performance:
+              $ref: '#/components/schemas/TestResult'
+            security:
+              $ref: '#/components/schemas/TestResult'
+        recommendations:
+          type: array
+          items:
+            type: string
+
+    TestResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [passed, failed, warning]
+        score:
+          type: number
+          minimum: 0
+          maximum: 100
+        details:
+          type: string
+        metrics:
+          type: object
+
+    MigrationMetrics:
+      type: object
+      properties:
+        period:
+          type: string
+        total_migrations:
+          type: integer
+        successful_migrations:
+          type: integer
+        success_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+        average_duration_hours:
+          type: number
+        average_complexity_score:
+          type: number
+        top_source_platforms:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              count:
+                type: integer
+        top_target_platforms:
+          type: array
+          items:
+            type: object
+            properties:
+              platform:
+                type: string
+              count:
+                type: integer
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Invalid request parameters"
+              details:
+                type: array
+                items:
+                  type: string
+
+    Unauthorized:
+      description: Authentication required or invalid token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Authentication required"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Resource not found"
+
+    PayloadTooLarge:
+      description: Request payload exceeds size limits
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                example: false
+              error:
+                type: string
+                example: "Payload too large"
+              max_size:
+                type: string
+                example: "100MB"

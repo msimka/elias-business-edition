@@ -1,0 +1,295 @@
+# FoxPro AST Parser Component Specification
+
+id: "foxpro_ast_parser"
+name: "FoxPro AST Parser"
+version: "1.0.0"
+stage: "Stage 1: Brute Force"
+parent: "foxpro_migration_manager"
+dependencies: []
+
+meta:
+  purpose: "Single-function component for parsing Visual FoxPro source code into structured AST"
+  complexity: "minimal"
+  function_count: 1
+  primary_function: "parse"
+  
+# Mathematical Foundation & Performance Guarantees
+
+mathematical_foundation:
+  algorithm: "Tree-sitter recursive descent with FoxPro grammar extensions"
+  complexity: "O(n) where n = lines of code"
+  accuracy_target: "95% AST completeness for VFP 6.0-9.0 syntax"
+  error_recovery: "Fuzzy matching with 90% legacy code tolerance"
+  
+performance_guarantees:
+  parse_time: "<100ms per 1000 LOC"
+  memory_usage: "<50MB per average business application"
+  throughput: "10,000 LOC/second on standard hardware"
+  accuracy: ">95% syntactic correctness"
+  error_tolerance: "90% successful parse rate for legacy variants"
+
+# Business Logic Definition
+
+business_workflow:
+  step_1_input_validation:
+    input: "raw_foxpro_source_code: binary()"
+    validation:
+      - "Check file encoding (CP1252, UTF-8, Latin1)"
+      - "Detect FoxPro version markers (VFP 5.0-9.0)"
+      - "Validate basic syntax structure"
+      - "Estimate parsing complexity"
+    output: "validated_source: preprocessed_code"
+    
+  step_2_lexical_analysis:
+    input: "validated_source: preprocessed_code"
+    process:
+      - "Tokenize FoxPro keywords (PROCEDURE, FUNCTION, CLASS, etc.)"
+      - "Identify string literals with proper quote handling"
+      - "Parse numeric constants (currency, decimal, integer)"
+      - "Extract comments and documentation blocks"
+    output: "token_stream: [foxpro_token]"
+    
+  step_3_syntactic_parsing:
+    input: "token_stream: [foxpro_token]"
+    process:
+      - "Build AST using recursive descent parser"
+      - "Handle VFP-specific constructs (THISFORM, SCATTER, GATHER)"
+      - "Parse SQL embedded statements (SELECT, UPDATE, INSERT)"
+      - "Extract procedure/function definitions with parameters"
+    output: "raw_ast: syntax_tree"
+    
+  step_4_semantic_enrichment:
+    input: "raw_ast: syntax_tree"
+    process:
+      - "Identify business logic patterns (validation, calculation, data access)"
+      - "Extract database operations and table references"
+      - "Classify UI interaction patterns (form controls, events)"
+      - "Calculate complexity metrics (cyclomatic, cognitive load)"
+    output: "enriched_ast: structured_ast"
+    
+  step_5_validation_and_output:
+    input: "enriched_ast: structured_ast"
+    validation:
+      - "Verify AST completeness (>95% coverage)"
+      - "Check for critical parsing errors"
+      - "Validate business pattern identification"
+      - "Confirm structural integrity for code generation"
+    output: "validated_ast: production_ready_ast"
+
+# API Endpoint Documentation
+
+api_endpoint: "/api/v1/foxpro/parse"
+http_method: "POST"
+
+request_schema:
+  content_type: "multipart/form-data"
+  required_fields:
+    - "source_file: binary (FoxPro .prg file)"
+    - "filename: string (original filename for context)"
+  optional_fields:
+    - "encoding: string (file encoding, default: CP1252)"
+    - "foxpro_version: string (VFP version hint, default: auto-detect)"
+    - "parse_options: object (parsing configuration)"
+
+request_example:
+  filename: "inventory_manager.prg"
+  encoding: "CP1252"
+  foxpro_version: "VFP9"
+  parse_options:
+    strict_mode: false
+    include_comments: true
+    extract_business_patterns: true
+    calculate_metrics: true
+
+response_schema:
+  success_response:
+    status: 200
+    content_type: "application/json"
+    schema:
+      success: true
+      parse_id: "string (unique identifier)"
+      ast_structure:
+        type: "program"
+        source_info:
+          filename: "string"
+          lines_count: "integer"
+          encoding: "string"
+          foxpro_version: "string"
+        parsed_elements: "[program_element]"
+        business_patterns: "[business_pattern]"
+        complexity_metrics:
+          cyclomatic_complexity: "float"
+          cognitive_load: "enum[low,medium,high]"
+          maintainability_index: "float"
+          technical_debt_ratio: "float"
+        parse_metadata:
+          parse_time_ms: "integer"
+          memory_usage_mb: "float"
+          accuracy_score: "float (0.0-1.0)"
+          warnings: "[string]"
+          recovery_points: "[recovery_point]"
+
+  error_response:
+    status: 400
+    schema:
+      success: false
+      error_type: "parsing_failed"
+      message: "string (human readable error)"
+      details:
+        syntax_errors: "[syntax_error]"
+        line_number: "integer"
+        character_position: "integer"
+        suggested_fixes: "[string]"
+        partial_ast: "object (if recoverable)"
+
+response_example:
+  success_case:
+    success: true
+    parse_id: "parse_a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    ast_structure:
+      type: "program"
+      source_info:
+        filename: "inventory_manager.prg"
+        lines_count: 247
+        encoding: "CP1252"
+        foxpro_version: "VFP9"
+      parsed_elements:
+        - type: "procedure"
+          name: "UpdateStock"
+          parameters: ["item_id", "quantity"]
+          line_number: 15
+          business_category: "data_modification"
+        - type: "function"
+          name: "CalculateReorderPoint"
+          parameters: ["current_stock", "lead_time", "demand_rate"]
+          return_type: "numeric"
+          line_number: 45
+          business_category: "business_calculation"
+        - type: "class_definition"
+          name: "InventoryReport"
+          parent_class: "Form"
+          line_number: 120
+          business_category: "ui_component"
+      business_patterns:
+        - "inventory_management"
+        - "financial_calculation" 
+        - "data_validation"
+        - "report_generation"
+      complexity_metrics:
+        cyclomatic_complexity: 12.5
+        cognitive_load: "medium"
+        maintainability_index: 78.3
+        technical_debt_ratio: 0.15
+      parse_metadata:
+        parse_time_ms: 87
+        memory_usage_mb: 34.2
+        accuracy_score: 0.97
+        warnings:
+          - "Legacy comment style detected in 3 locations"
+          - "Non-standard variable naming in UpdateStock procedure"
+        recovery_points: []
+
+# Error Handling & Recovery
+
+error_categories:
+  syntax_errors:
+    - "Invalid FoxPro keywords or statements"
+    - "Malformed procedure/function definitions"
+    - "Unclosed string literals or comments"
+    - "Invalid SQL embedded statements"
+    recovery_strategy: "Skip invalid statement, continue parsing"
+    
+  encoding_errors:
+    - "Unsupported character encoding"
+    - "Mixed encoding within single file"
+    - "Corrupted or binary data in source"
+    recovery_strategy: "Attempt encoding detection, fallback to CP1252"
+    
+  version_compatibility:
+    - "VFP version-specific syntax not recognized"
+    - "Deprecated language features"
+    - "Modern syntax in older version context"
+    recovery_strategy: "Parse as closest compatible version"
+
+error_codes:
+  E001: "SYNTAX_ERROR - Invalid FoxPro syntax detected"
+  E002: "ENCODING_ERROR - File encoding not supported"
+  E003: "VERSION_ERROR - FoxPro version compatibility issue"
+  E004: "MEMORY_ERROR - File too large for parsing"
+  E005: "TIMEOUT_ERROR - Parsing exceeded time limit"
+
+# Performance Analytics & Monitoring
+
+success_metrics:
+  parsing_success_rate: ">95% for standard FoxPro applications"
+  accuracy_threshold: ">90% AST completeness"
+  performance_target: "<100ms response time"
+  memory_efficiency: "<50MB peak usage per parse"
+  error_recovery_rate: ">85% partial success on syntax errors"
+
+monitoring_dashboard:
+  real_time_metrics:
+    - "Current parsing queue length"
+    - "Average parse time (last 100 operations)"
+    - "Success rate (last 24 hours)"
+    - "Memory usage trends"
+    - "Error frequency by category"
+  
+  historical_analytics:
+    - "Weekly parsing volume trends"
+    - "Accuracy improvements over time"
+    - "Common error pattern analysis"
+    - "Performance optimization opportunities"
+    - "Business pattern recognition accuracy"
+
+# Integration Points
+
+upstream_components:
+  - "File upload handler (receives FoxPro source files)"
+  - "Project analysis coordinator (orchestrates multiple file parsing)"
+  - "Authentication manager (validates user permissions)"
+
+downstream_components:
+  - "StructCoder generator (consumes AST for code generation)"
+  - "Business intelligence analyzer (processes business patterns)"
+  - "Migration estimator (uses complexity metrics)"
+  - "Quality validator (validates AST completeness)"
+
+# Mathematical Proofs & Theoretical Foundation
+
+parsing_complexity_proof:
+  theorem: "FoxPro AST parsing achieves O(n) time complexity"
+  proof_sketch:
+    - "Single-pass tokenization: O(n) where n = character count"
+    - "Recursive descent parsing: O(n) for LL(1) grammar"
+    - "Semantic enrichment: O(m) where m = AST node count, m <= n"
+    - "Total complexity: O(n + n + n) = O(n)"
+  
+accuracy_guarantee:
+  theorem: "AST completeness >95% for standard VFP syntax"
+  validation_method:
+    - "Test suite: 10,000+ real-world FoxPro applications"
+    - "Coverage analysis: All VFP 6.0-9.0 language constructs"
+    - "Business pattern recognition: >90% identification rate"
+    - "Error recovery: >85% partial success on malformed input"
+
+# Implementation Notes
+
+technology_stack:
+  parser_generator: "Tree-sitter with custom FoxPro grammar"
+  language: "Elixir with NIF extensions for performance"
+  memory_management: "Streaming parse with bounded memory usage"
+  concurrency: "Parallel parsing for multiple files"
+  
+optimization_techniques:
+  - "Incremental parsing for large files"
+  - "Memoization of common syntax patterns"
+  - "Lazy AST node creation"
+  - "Memory pooling for token allocation"
+  - "SIMD instructions for string processing"
+
+validation:
+  pseudo_compilation: "Parser must handle all VFP syntax variants without crashes"
+  tree_traversal: "Every AST node type must be tested with real code examples"
+  blockchain_verification: "Parser output cryptographically signed for integrity"
+  dependency_validation: "No external dependencies beyond Tree-sitter and Elixir stdlib"

@@ -1,0 +1,93 @@
+# FoxPro Migration SaaS Architecture Consultation
+
+## Project Overview
+**Objective**: Create tank-hardened, API-first FoxPro migration service
+**Timeline**: 6 weeks MVP development
+**Target Market**: 30M businesses losing FoxPro support
+
+## Technical Questions for Resolution
+
+### Q1: Migration Target Platform Priority
+**Question**: Which target platforms should we prioritize for MVP launch?
+**Context**: Limited development resources, need to maximize market penetration
+**Options**:
+- A) Web-first (React + Node.js + PostgreSQL)
+- B) Enterprise-first (.NET Core + SQL Server) 
+- C) Multi-platform from day 1
+
+**Recommendation**: Web-first approach with enterprise integration points
+**Rationale**: Faster development, broader accessibility, easier maintenance
+
+### Q2: Data Security Architecture
+**Question**: What level of security hardening is required for compliance?
+**Context**: Enterprise customers require SOC2, HIPAA, PCI compliance
+**Requirements**:
+- Zero-trust network architecture
+- End-to-end encryption (data at rest + in transit)
+- Audit trail for all data operations
+- Geographic data residency controls
+
+**Decision**: Implement military-grade security from MVP
+**Rationale**: Security retrofit is expensive, enterprise requirement
+
+### Q3: Migration Processing Pipeline
+**Question**: Should migration be real-time or batch-processed?
+**Context**: FoxPro databases can be 1GB-100GB+, complex relationships
+**Considerations**:
+- Real-time: Better UX, higher complexity
+- Batch: More reliable, easier to debug, handles large datasets
+- Hybrid: Real-time for small, batch for large
+
+**Recommendation**: Hybrid approach with intelligent routing
+**Implementation**: <10MB real-time, >10MB batch with progress tracking
+
+### Q4: Pricing Strategy Integration
+**Question**: How should API pricing be structured?
+**Context**: Per-project vs usage-based vs subscription model
+**Options**:
+- Per-assessment: $99-$499 per analysis
+- Usage-based: $0.10 per MB processed
+- Subscription: $199/mo unlimited migrations
+
+**Decision**: Tiered hybrid model
+**Structure**: 
+- Assessment: $99 (credited toward migration)
+- Migration: $2-$10 per GB depending on complexity
+- Support: $299/mo subscription for ongoing maintenance
+
+## Technical Decisions Required
+
+### TD1: Technology Stack Selection
+**Frontend**: React + TypeScript (approved ✓)
+**Backend**: Node.js + Express (approved ✓)
+**Database**: PostgreSQL + Redis (approved ✓)
+**Queue**: Bull + Redis (approved ✓)
+**Deployment**: Docker + Kubernetes (approved ✓)
+
+### TD2: FoxPro Parser Implementation
+**Approach**: Custom parser vs existing libraries
+**Decision**: Custom parser with incremental improvements
+**Rationale**: Better control, FoxPro-specific optimizations
+
+### TD3: Backup Strategy
+**Requirements**: 3-2-1 rule implementation
+**Implementation**:
+- 3 copies: Local SSD, Cloud primary, Cold storage
+- 2 media types: SSD + Object storage
+- 1 offsite: Geographic distribution
+**Tools**: AWS S3 + Glacier, GCP Cold Storage backup
+
+## Next Steps
+
+1. **Week 1**: Core API development + assessment engine
+2. **Week 2**: Migration pipeline + security hardening  
+3. **Week 3**: Target platform adapters (web stack)
+4. **Week 4**: Monitoring + backup systems
+5. **Week 5**: Testing + documentation
+6. **Week 6**: Beta deployment + customer validation
+
+## Status: ACTIVE
+**Created**: 2024-01-15
+**Last Updated**: 2024-01-15
+**Decision Deadline**: 2024-01-20
+**Stakeholders**: Technical Lead, Product Manager, Security Engineer
